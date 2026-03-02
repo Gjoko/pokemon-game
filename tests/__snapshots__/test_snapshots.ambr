@@ -1,0 +1,213 @@
+# serializer version: 1
+# name: TestBattleSnapshots.test_battle_history_response_snapshot
+  dict({
+    'battles': list([
+      dict({
+        'battle_type': 'turn-based',
+        'id': 1,
+        'loser': dict({
+          'id': 4,
+          'name': 'charmander',
+        }),
+        'pokemon1': dict({
+          'id': 25,
+          'name': 'pikachu',
+        }),
+        'pokemon2': dict({
+          'id': 4,
+          'name': 'charmander',
+        }),
+        'total_turns': 3,
+        'turns': list([
+          dict({
+            'attacker': dict({
+              'id': 25,
+              'name': 'pikachu',
+            }),
+            'damage_dealt': 45,
+            'defender': dict({
+              'id': 4,
+              'name': 'charmander',
+            }),
+            'defender_hp_remaining': 55,
+            'is_critical': False,
+            'move': dict({
+              'id': 85,
+              'name': 'thunderbolt',
+              'power': 90,
+            }),
+            'turn_log': None,
+            'turn_number': 1,
+            'type_effectiveness': 2.0,
+          }),
+          dict({
+            'attacker': dict({
+              'id': 4,
+              'name': 'charmander',
+            }),
+            'damage_dealt': 20,
+            'defender': dict({
+              'id': 25,
+              'name': 'pikachu',
+            }),
+            'defender_hp_remaining': 80,
+            'is_critical': False,
+            'move': dict({
+              'id': 52,
+              'name': 'ember',
+              'power': 40,
+            }),
+            'turn_log': None,
+            'turn_number': 2,
+            'type_effectiveness': 1.0,
+          }),
+          dict({
+            'attacker': dict({
+              'id': 25,
+              'name': 'pikachu',
+            }),
+            'damage_dealt': 55,
+            'defender': dict({
+              'id': 4,
+              'name': 'charmander',
+            }),
+            'defender_hp_remaining': 0,
+            'is_critical': True,
+            'move': dict({
+              'id': 85,
+              'name': 'thunderbolt',
+              'power': 90,
+            }),
+            'turn_log': None,
+            'turn_number': 3,
+            'type_effectiveness': 2.0,
+          }),
+        ]),
+        'winner': dict({
+          'id': 25,
+          'name': 'pikachu',
+        }),
+      }),
+    ]),
+    'losses': 0,
+    'pokemon': dict({
+      'id': 25,
+      'name': 'pikachu',
+    }),
+    'total_battles': 1,
+    'win_rate': '100.0%',
+    'wins': 1,
+  })
+# ---
+# name: TestModelSnapshots.test_pokemon_model_serialization_snapshot
+  dict({
+    'abilities': list([
+      dict({
+        'ability_name': 'static',
+        'is_hidden': False,
+        'slot': 1,
+      }),
+    ]),
+    'base_experience': 112,
+    'height': 4,
+    'id': 25,
+    'name': 'pikachu',
+    'stats': list([
+      dict({
+        'base_stat': 55,
+        'effort': 0,
+        'stat_name': 'attack',
+      }),
+      dict({
+        'base_stat': 40,
+        'effort': 0,
+        'stat_name': 'defense',
+      }),
+      dict({
+        'base_stat': 35,
+        'effort': 0,
+        'stat_name': 'hp',
+      }),
+      dict({
+        'base_stat': 50,
+        'effort': 0,
+        'stat_name': 'special-attack',
+      }),
+      dict({
+        'base_stat': 50,
+        'effort': 0,
+        'stat_name': 'special-defense',
+      }),
+      dict({
+        'base_stat': 90,
+        'effort': 0,
+        'stat_name': 'speed',
+      }),
+    ]),
+    'types': list([
+      dict({
+        'slot': 1,
+        'type_name': 'electric',
+      }),
+    ]),
+    'weight': 60,
+  })
+# ---
+# name: TestPokemonSnapshots.test_pokemon_detail_response_snapshot
+  dict({
+    'abilities': list([
+      dict({
+        'ability_name': 'static',
+        'is_hidden': False,
+        'slot': 1,
+      }),
+    ]),
+    'base_experience': 112,
+    'height': 4,
+    'id': 25,
+    'moves': list([
+    ]),
+    'name': 'pikachu',
+    'sprite_url': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png',
+    'stats': list([
+      dict({
+        'base_stat': 35,
+        'effort': 0,
+        'stat_name': 'hp',
+      }),
+      dict({
+        'base_stat': 55,
+        'effort': 0,
+        'stat_name': 'attack',
+      }),
+      dict({
+        'base_stat': 40,
+        'effort': 0,
+        'stat_name': 'defense',
+      }),
+      dict({
+        'base_stat': 50,
+        'effort': 0,
+        'stat_name': 'special-attack',
+      }),
+      dict({
+        'base_stat': 50,
+        'effort': 0,
+        'stat_name': 'special-defense',
+      }),
+      dict({
+        'base_stat': 90,
+        'effort': 0,
+        'stat_name': 'speed',
+      }),
+    ]),
+    'total_stats': 320,
+    'types': list([
+      dict({
+        'slot': 1,
+        'type_name': 'electric',
+      }),
+    ]),
+    'weight': 60,
+  })
+# ---

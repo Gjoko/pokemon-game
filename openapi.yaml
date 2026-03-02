@@ -1,0 +1,947 @@
+openapi: 3.1.0
+info:
+  title: Pokemon Battle Simulator API
+  description: "\n    A comprehensive Pokemon Battle Simulator with turn-based combat\
+    \ system.\n\n    ## Features\n\n    * **Pokemon Data**: Fetch detailed Pokemon\
+    \ information from PokeAPI with database caching\n    * **Turn-Based Battles**:\
+    \ Simulate realistic Pokemon battles using Bulbapedia damage formula\n    * **Battle\
+    \ History**: Track and retrieve complete battle history with turn-by-turn details\n\
+    \    * **Type Effectiveness**: Full 18-type effectiveness chart with STAB and\
+    \ critical hits\n    * **Move System**: Complete move database with power, accuracy,\
+    \ PP, and damage classes\n\n    ## Battle System\n\n    The battle simulator uses\
+    \ the Pokemon Generation V+ damage formula:\n    ```\n    Damage = ((((2 * Level\
+    \ / 5 + 2) * Power * A/D) / 50) + 2) * Modifiers\n    ```\n\n    Modifiers include:\n\
+    \    - Type effectiveness (0x, 0.25x, 0.5x, 1x, 2x, 4x)\n    - STAB (Same Type\
+    \ Attack Bonus): 1.5x\n    - Critical hits: 1.5x\n    - Random factor: 0.85-1.0\n\
+    \n    ## Data Sources\n\n    - Pokemon data: [PokeAPI](https://pokeapi.co/)\n\
+    \    - Battle mechanics: Bulbapedia damage formula\n    - Database: PostgreSQL\
+    \ with SQLAlchemy ORM\n    "
+  contact:
+    name: Pokemon Battle Simulator
+    url: https://github.com/yourusername/pokemonapp
+  license:
+    name: MIT License
+    url: https://opensource.org/licenses/MIT
+  version: 1.0.0
+paths:
+  /:
+    get:
+      tags:
+      - Info
+      summary: API Root
+      description: Get API information and available endpoints
+      operationId: root__get
+      responses:
+        '200':
+          description: API information with list of available endpoints
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootResponse'
+  /health:
+    get:
+      tags:
+      - Info
+      summary: Health Check
+      description: Check if the API is running and healthy
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: API is healthy and running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+  /pokemon/{pokemon_name_or_id}:
+    get:
+      tags:
+      - Pokemon
+      summary: Get Pokemon Details
+      description: Retrieve comprehensive Pokemon information by name or ID
+      operationId: get_pokemon_details_pokemon__pokemon_name_or_id__get
+      parameters:
+      - name: pokemon_name_or_id
+        in: path
+        required: true
+        schema:
+          anyOf:
+          - type: string
+          - type: integer
+          title: Pokemon Name Or Id
+      responses:
+        '200':
+          description: Pokemon details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PokemonDetailResponse'
+        '400':
+          description: Invalid parameter - empty or whitespace-only value
+          content:
+            application/json:
+              example:
+                detail: pokemon_name_or_id cannot be empty or whitespace
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pokemon not found in database or PokeAPI
+          content:
+            application/json:
+              example:
+                detail: Pokemon 'invalidname' not found
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /battles/{pokemon_name_or_id}:
+    get:
+      tags:
+      - Battles
+      summary: Get Pokemon Battle History
+      description: Retrieve complete battle history and statistics for a specific
+        Pokemon
+      operationId: get_battle_history_battles__pokemon_name_or_id__get
+      parameters:
+      - name: pokemon_name_or_id
+        in: path
+        required: true
+        schema:
+          anyOf:
+          - type: string
+          - type: integer
+          title: Pokemon Name Or Id
+      responses:
+        '200':
+          description: Battle history retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BattleHistoryResponse'
+        '400':
+          description: Invalid parameter - empty or whitespace-only value
+          content:
+            application/json:
+              example:
+                detail: pokemon_name_or_id cannot be empty or whitespace
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pokemon not found in database or PokeAPI
+          content:
+            application/json:
+              example:
+                detail: Pokemon 'invalidname' not found
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /battles:
+    get:
+      tags:
+      - Battles
+      summary: Get All Battles
+      description: Retrieve all battles with pagination support
+      operationId: get_all_battles_battles_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Maximum number of battles to return (1-100)
+          default: 50
+          title: Limit
+        description: Maximum number of battles to return (1-100)
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of battles to skip for pagination
+          default: 0
+          title: Offset
+        description: Number of battles to skip for pagination
+      responses:
+        '200':
+          description: List of battles retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllBattlesResponse'
+        '422':
+          description: Invalid query parameters (limit or offset out of range)
+          content:
+            application/json:
+              example:
+                detail:
+                - loc:
+                  - query
+                  - limit
+                  msg: ensure this value is less than or equal to 100
+                  type: value_error
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /battles/battle:
+    post:
+      tags:
+      - Battles
+      summary: Create Pokemon Battle
+      description: Simulate a turn-based battle between two Pokemon
+      operationId: create_battle_battles_battle_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BattleRequest'
+        required: true
+      responses:
+        '200':
+          description: Battle completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BattleResponse'
+        '400':
+          description: Invalid request - empty or whitespace-only Pokemon names
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: Pokemon name or ID cannot be empty or whitespace
+        '404':
+          description: One or both Pokemon not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                first_pokemon_not_found:
+                  summary: First Pokemon not found
+                  value:
+                    detail: Pokemon 'invalidname' not found
+                second_pokemon_not_found:
+                  summary: Second Pokemon not found
+                  value:
+                    detail: Pokemon 'anotherbadname' not found
+        '422':
+          description: Validation error - invalid request body format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail:
+                - loc:
+                  - body
+                  - first_pokemon
+                  msg: field required
+                  type: value_error.missing
+        '500':
+          description: Internal server error - battle not saved to database
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: Battle was not saved to database
+components:
+  schemas:
+    AllBattlesResponse:
+      properties:
+        total_battles:
+          type: integer
+          title: Total Battles
+          description: Total number of battles in database
+          examples:
+          - 50
+        limit:
+          type: integer
+          title: Limit
+          description: Maximum results returned
+          examples:
+          - 50
+        offset:
+          type: integer
+          title: Offset
+          description: Number of results skipped
+          examples:
+          - 0
+        battles:
+          items:
+            $ref: '#/components/schemas/BattleSchema'
+          type: array
+          title: Battles
+          description: List of battles
+      type: object
+      required:
+      - total_battles
+      - limit
+      - offset
+      - battles
+      title: AllBattlesResponse
+    BattleHistoryResponse:
+      properties:
+        pokemon:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Pokemon whose history is being retrieved
+        total_battles:
+          type: integer
+          title: Total Battles
+          description: Total number of battles
+          examples:
+          - 10
+        wins:
+          type: integer
+          title: Wins
+          description: Number of wins
+          examples:
+          - 7
+        losses:
+          type: integer
+          title: Losses
+          description: Number of losses
+          examples:
+          - 3
+        win_rate:
+          type: string
+          title: Win Rate
+          description: Win rate percentage
+          examples:
+          - 70.0%
+        battles:
+          items:
+            $ref: '#/components/schemas/BattleSchema'
+          type: array
+          title: Battles
+          description: List of all battles
+      type: object
+      required:
+      - pokemon
+      - total_battles
+      - wins
+      - losses
+      - win_rate
+      - battles
+      title: BattleHistoryResponse
+    BattleRequest:
+      properties:
+        first_pokemon:
+          type: string
+          title: First Pokemon
+          description: First Pokemon name or ID
+          example: pikachu
+        second_pokemon:
+          type: string
+          title: Second Pokemon
+          description: Second Pokemon name or ID
+          example: charizard
+      type: object
+      required:
+      - first_pokemon
+      - second_pokemon
+      title: BattleRequest
+      description: Request to create a battle between two Pokemon.
+    BattleResponse:
+      properties:
+        battle_id:
+          type: integer
+          title: Battle Id
+          description: Battle ID in database
+          example: 1
+        pokemon1:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: First Pokemon
+        pokemon2:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Second Pokemon
+        winner:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Battle winner
+        loser:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Battle loser
+        total_turns:
+          type: integer
+          title: Total Turns
+          description: Total number of turns
+          example: 5
+        battle_type:
+          type: string
+          title: Battle Type
+          description: Type of battle
+          example: turn-based
+        battle_date:
+          type: string
+          format: date-time
+          title: Battle Date
+          description: When the battle occurred
+        turns:
+          items:
+            $ref: '#/components/schemas/BattleTurnDetail'
+          type: array
+          title: Turns
+          description: Turn-by-turn battle details
+        battle_log:
+          items:
+            type: string
+          type: array
+          title: Battle Log
+          description: Complete battle log
+      type: object
+      required:
+      - battle_id
+      - pokemon1
+      - pokemon2
+      - winner
+      - loser
+      - total_turns
+      - battle_type
+      - battle_date
+      - turns
+      - battle_log
+      title: BattleResponse
+      description: Complete battle result with turn-by-turn details.
+    BattleSchema:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Battle ID
+          examples:
+          - 1
+        pokemon1:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: First Pokemon in battle
+        pokemon2:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Second Pokemon in battle
+        winner:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Winner of the battle
+        loser:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Loser of the battle
+        total_turns:
+          type: integer
+          title: Total Turns
+          description: Total number of turns
+          examples:
+          - 3
+        battle_date:
+          type: string
+          format: date-time
+          title: Battle Date
+          description: When the battle occurred
+        battle_type:
+          type: string
+          title: Battle Type
+          description: Type of battle
+          examples:
+          - turn-based
+        turns:
+          items:
+            $ref: '#/components/schemas/BattleTurnSchema'
+          type: array
+          title: Turns
+          description: Turn-by-turn battle log
+      type: object
+      required:
+      - id
+      - pokemon1
+      - pokemon2
+      - winner
+      - loser
+      - total_turns
+      - battle_date
+      - battle_type
+      - turns
+      title: BattleSchema
+    BattleTurnDetail:
+      properties:
+        turn_number:
+          type: integer
+          title: Turn Number
+          description: Turn number
+          example: 1
+        attacker_name:
+          type: string
+          title: Attacker Name
+          description: Name of attacking Pokemon
+          example: pikachu
+        defender_name:
+          type: string
+          title: Defender Name
+          description: Name of defending Pokemon
+          example: charizard
+        move_name:
+          type: string
+          title: Move Name
+          description: Name of move used
+          example: thunderbolt
+        move_power:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Move Power
+          description: Base power of move
+          example: 90
+        move_type:
+          type: string
+          title: Move Type
+          description: Type of move
+          example: electric
+        damage_dealt:
+          type: integer
+          title: Damage Dealt
+          description: Damage dealt this turn
+          example: 45
+        is_critical:
+          type: boolean
+          title: Is Critical
+          description: Whether this was a critical hit
+          example: false
+        type_effectiveness:
+          type: number
+          title: Type Effectiveness
+          description: Type effectiveness multiplier
+          example: 2.0
+        defender_hp_remaining:
+          type: integer
+          title: Defender Hp Remaining
+          description: Defender's HP after turn
+          example: 55
+        attacker_hp_remaining:
+          type: integer
+          title: Attacker Hp Remaining
+          description: Attacker's HP after turn
+          example: 100
+        log_entries:
+          items:
+            type: string
+          type: array
+          title: Log Entries
+          description: Text log entries for this turn
+      type: object
+      required:
+      - turn_number
+      - attacker_name
+      - defender_name
+      - move_name
+      - move_type
+      - damage_dealt
+      - is_critical
+      - type_effectiveness
+      - defender_hp_remaining
+      - attacker_hp_remaining
+      - log_entries
+      title: BattleTurnDetail
+      description: Detailed turn information for battle response.
+    BattleTurnSchema:
+      properties:
+        turn_number:
+          type: integer
+          title: Turn Number
+          description: Turn number in the battle
+          examples:
+          - 1
+        attacker:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Pokemon that attacked
+        defender:
+          $ref: '#/components/schemas/PokemonBasic'
+          description: Pokemon that defended
+        move:
+          anyOf:
+          - $ref: '#/components/schemas/MoveInfo'
+          - type: 'null'
+          description: Move used in this turn
+        damage_dealt:
+          type: integer
+          title: Damage Dealt
+          description: Damage dealt this turn
+          examples:
+          - 45
+        is_critical:
+          type: boolean
+          title: Is Critical
+          description: Whether this was a critical hit
+          examples:
+          - false
+        type_effectiveness:
+          type: number
+          title: Type Effectiveness
+          description: Type effectiveness multiplier
+          examples:
+          - 2.0
+        defender_hp_remaining:
+          type: integer
+          title: Defender Hp Remaining
+          description: Defender's HP after this turn
+          examples:
+          - 55
+        turn_log:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Turn Log
+          description: Text log of what happened this turn
+      type: object
+      required:
+      - turn_number
+      - attacker
+      - defender
+      - damage_dealt
+      - is_critical
+      - type_effectiveness
+      - defender_hp_remaining
+      title: BattleTurnSchema
+    ErrorResponse:
+      properties:
+        detail:
+          type: string
+          title: Detail
+          description: Error message
+          examples:
+          - Pokemon 'unknown' not found
+      type: object
+      required:
+      - detail
+      title: ErrorResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthCheckResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+          description: Service status
+          examples:
+          - healthy
+      type: object
+      required:
+      - status
+      title: HealthCheckResponse
+    MoveDetailSchema:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Move ID
+          examples:
+          - 85
+        name:
+          type: string
+          title: Name
+          description: Move name
+          examples:
+          - thunderbolt
+        power:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Power
+          description: Move power
+          examples:
+          - 90
+        pp:
+          type: integer
+          title: Pp
+          description: Power Points
+          examples:
+          - 15
+        accuracy:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Accuracy
+          description: Move accuracy
+          examples:
+          - 100
+        priority:
+          type: integer
+          title: Priority
+          description: Move priority
+          examples:
+          - 0
+        type_name:
+          type: string
+          title: Type Name
+          description: Move type
+          examples:
+          - electric
+        damage_class:
+          type: string
+          title: Damage Class
+          description: Damage class (physical/special/status)
+          examples:
+          - special
+      type: object
+      required:
+      - id
+      - name
+      - pp
+      - priority
+      - type_name
+      - damage_class
+      title: MoveDetailSchema
+    MoveInfo:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Move ID
+          examples:
+          - 85
+        name:
+          type: string
+          title: Name
+          description: Move name
+          examples:
+          - thunderbolt
+        power:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Power
+          description: Move power
+          examples:
+          - 90
+      type: object
+      required:
+      - id
+      - name
+      title: MoveInfo
+    PokemonAbilitySchema:
+      properties:
+        ability_name:
+          type: string
+          title: Ability Name
+          description: Ability name
+          examples:
+          - static
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+          description: Whether this is a hidden ability
+          examples:
+          - false
+        slot:
+          type: integer
+          title: Slot
+          description: Ability slot
+          examples:
+          - 1
+      type: object
+      required:
+      - ability_name
+      - is_hidden
+      - slot
+      title: PokemonAbilitySchema
+    PokemonBasic:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Pokemon ID from PokeAPI
+          examples:
+          - 25
+        name:
+          type: string
+          title: Name
+          description: Pokemon name
+          examples:
+          - pikachu
+      type: object
+      required:
+      - id
+      - name
+      title: PokemonBasic
+    PokemonDetailResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Pokemon ID from PokeAPI
+          examples:
+          - 25
+        name:
+          type: string
+          title: Name
+          description: Pokemon name
+          examples:
+          - pikachu
+        height:
+          type: integer
+          title: Height
+          description: Height in decimeters
+          examples:
+          - 4
+        weight:
+          type: integer
+          title: Weight
+          description: Weight in hectograms
+          examples:
+          - 60
+        base_experience:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Base Experience
+          description: Base experience
+          examples:
+          - 112
+        sprite_url:
+          type: string
+          title: Sprite Url
+          description: URL to Pokemon sprite image
+          examples:
+          - https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png
+        stats:
+          items:
+            $ref: '#/components/schemas/PokemonStatSchema'
+          type: array
+          title: Stats
+          description: Pokemon stats
+        types:
+          items:
+            $ref: '#/components/schemas/PokemonTypeSchema'
+          type: array
+          title: Types
+          description: Pokemon types
+        abilities:
+          items:
+            $ref: '#/components/schemas/PokemonAbilitySchema'
+          type: array
+          title: Abilities
+          description: Pokemon abilities
+        moves:
+          items:
+            $ref: '#/components/schemas/MoveDetailSchema'
+          type: array
+          title: Moves
+          description: Pokemon moves
+        total_stats:
+          type: integer
+          title: Total Stats
+          description: Sum of all base stats
+          examples:
+          - 320
+      type: object
+      required:
+      - id
+      - name
+      - height
+      - weight
+      - sprite_url
+      - stats
+      - types
+      - abilities
+      - moves
+      - total_stats
+      title: PokemonDetailResponse
+    PokemonStatSchema:
+      properties:
+        stat_name:
+          type: string
+          title: Stat Name
+          description: Name of the stat
+          examples:
+          - hp
+        base_stat:
+          type: integer
+          title: Base Stat
+          description: Base stat value
+          examples:
+          - 35
+        effort:
+          type: integer
+          title: Effort
+          description: Effort value (EV)
+          examples:
+          - 0
+      type: object
+      required:
+      - stat_name
+      - base_stat
+      - effort
+      title: PokemonStatSchema
+    PokemonTypeSchema:
+      properties:
+        type_name:
+          type: string
+          title: Type Name
+          description: Type name
+          examples:
+          - electric
+        slot:
+          type: integer
+          title: Slot
+          description: Type slot (1 or 2)
+          examples:
+          - 1
+      type: object
+      required:
+      - type_name
+      - slot
+      title: PokemonTypeSchema
+    RootResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+          description: Welcome message
+        endpoints:
+          additionalProperties: true
+          type: object
+          title: Endpoints
+          description: Available endpoints
+      type: object
+      required:
+      - message
+      - endpoints
+      title: RootResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
